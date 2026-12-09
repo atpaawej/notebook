@@ -2,6 +2,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use notebook::{Block, Note, Store, database_path};
 
+mod design;
 mod ui;
 
 #[derive(Parser)]

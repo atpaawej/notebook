@@ -1,11 +1,9 @@
 use anyhow::Result;
-use eframe::egui::{self, Color32, FontId, RichText};
+use eframe::egui::{self, FontId, RichText};
 use notebook::{Block, Note, Store};
 use std::time::{Duration, Instant};
 
-const CANVAS: Color32 = Color32::from_rgb(25, 25, 27);
-const SIDEBAR: Color32 = Color32::from_rgb(31, 31, 33);
-const MUTED: Color32 = Color32::from_rgb(169, 169, 174);
+use crate::design::{self, CANVAS, MUTED, SIDEBAR};
 
 pub fn run(db: Store) -> Result<()> {
     let options = eframe::NativeOptions {
@@ -18,24 +16,7 @@ pub fn run(db: Store) -> Result<()> {
         "Notebook",
         options,
         Box::new(move |cc| {
-            let mut visuals = egui::Visuals::dark();
-            visuals.panel_fill = CANVAS;
-            visuals.window_fill = SIDEBAR;
-            visuals.extreme_bg_color = Color32::from_rgb(21, 21, 23);
-            visuals.widgets.noninteractive.bg_fill = SIDEBAR;
-            visuals.widgets.inactive.bg_fill = Color32::from_rgb(45, 45, 48);
-            visuals.widgets.hovered.bg_fill = Color32::from_rgb(57, 57, 61);
-            visuals.widgets.active.bg_fill = Color32::from_rgb(70, 70, 75);
-            visuals.selection.bg_fill = Color32::from_rgb(71, 71, 76);
-            visuals.widgets.inactive.corner_radius = 6.into();
-            visuals.widgets.hovered.corner_radius = 6.into();
-            visuals.widgets.active.corner_radius = 6.into();
-            cc.egui_ctx.set_visuals(visuals);
-            cc.egui_ctx.style_mut(|style| {
-                style.spacing.item_spacing = egui::vec2(8.0, 8.0);
-                style.spacing.button_padding = egui::vec2(12.0, 7.0);
-                style.animation_time = 0.20;
-            });
+            design::install(&cc.egui_ctx);
             Ok(Box::new(App {
                 db,
                 notes: Vec::new(),
@@ -213,10 +194,7 @@ impl eframe::App for App {
                             .map(|b| b.text.lines().next().unwrap_or(""))
                             .unwrap_or("");
                         let selected = self.selected.as_ref().is_some_and(|n| n.id == note.id);
-                        if ui
-                            .selectable_label(selected, format!("{title}\n{preview}"))
-                            .clicked()
-                        {
+                        if design::note_row(ui, title, preview, selected).clicked() {
                             if self.error.is_none() {
                                 self.selected = Some(note.clone());
                             }
