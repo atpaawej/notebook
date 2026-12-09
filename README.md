@@ -13,11 +13,12 @@ dependencies, then run:
 cargo run --release
 ```
 
-The window is dark-only. Use **+ New** or Ctrl/Command+N to create a note.
-The folder panel can be toggled with the menu button. Enter a folder name in a
+The window is dark-only. Use **New note** or Ctrl/Command+N to create a note.
+The folder panel can be toggled with the Folders button. Enter a folder name in a
 note to make it available in the folder panel. Add text, heading, bullet and
 checklist blocks with the editor toolbar. This initial editor does **not** yet
 support inline bold, italic, links, or a full Apple Notes-style rich text editor.
+The folder panel includes a **Reduce motion** option for this session.
 
 The database lives in the OS-local application data directory. Set
 `NOTEBOOK_DB` to choose another database file; use the same value for the app
