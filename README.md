@@ -16,7 +16,8 @@ cargo run --release
 The window is dark-only. Use **New note** or Ctrl/Command+N to create a note.
 The folder panel can be toggled with the Folders button. Enter a folder name in a
 note to make it available in the folder panel. Add text, heading, bullet and
-checklist blocks with the editor toolbar. This initial editor does **not** yet
+checklist blocks with the Insert menu; clear a block and right-click it to remove it.
+This initial editor does **not** yet
 support inline bold, italic, links, or a full Apple Notes-style rich text editor.
 The folder panel includes a **Reduce motion** option for this session.
 

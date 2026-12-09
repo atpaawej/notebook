@@ -3,16 +3,19 @@
 Notebook uses a dark-only, neutral interface. The writing surface stays quiet;
 navigation and controls become brighter only where they need to be found.
 
-The palette and rounded control direction were informed by the dark Midnight
-skin in [DuskBot](https://github.com/DuskBotAI/duskbot/blob/main/src/styles.css).
-Notebook's native egui implementation is independently written; DuskBot's
-React components are not included. DuskBot is distributed under a separate
-noncommercial license and is not MIT-licensed.
+The current direction takes inspiration from
+[Zeron's native dark theme](https://github.com/zeronsh/zeron/blob/main/apps/zgx/ui/ds/themes/zeron-dark.json)
+and its [button](https://github.com/zeronsh/zeron/blob/main/apps/zgx/ui/ds/button.luau),
+[list row](https://github.com/zeronsh/zeron/blob/main/apps/zgx/ui/ds/list_row.luau),
+and [motion](https://github.com/zeronsh/zeron/blob/main/apps/zgx/ui/ds/motion.luau)
+primitives. Zeron uses Luau and its own native UI runtime; Notebook implements
+its own egui controls rather than bundling those components.
 
 ## Native primitives
 
 - `src/design.rs` defines dark surfaces, text colors, control states and note rows.
-- Use filled, rounded controls for actions and a quiet full-width row for notes.
+- Reserve filled controls for prominent actions; use quiet controls and rows elsewhere.
+- Put the editor in a subtly outlined inset surface with a comfortable text measure.
 - Keep editor content visually dominant and preserve visible focus and hover.
 - Use short motion only for spatial changes; the folder panel offers a
   session-only Reduce motion switch. System preference integration is pending.
