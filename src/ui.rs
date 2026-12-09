@@ -78,6 +78,9 @@ impl eframe::App for App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
             self.create();
         }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F)) {
+            ctx.memory_mut(|m| m.request_focus(egui::Id::new("note-search")));
+        }
         if self
             .last_refresh
             .is_none_or(|last| last.elapsed() >= Duration::from_millis(500))
@@ -137,43 +140,74 @@ impl eframe::App for App {
             });
         egui::SidePanel::left("notes")
             .resizable(true)
-            .default_width(290.0)
+            .default_width(256.0)
             .min_width(210.0)
             .frame(egui::Frame::new().fill(SIDEBAR).inner_margin(16))
             .show(ctx, |ui| {
-                ui.add_space(8.0);
+                ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    if ui
-                        .add(egui::Button::new("Folders").frame(false))
-                        .on_hover_text("Show or hide folders")
-                        .clicked()
-                    {
-                        self.show_folders = !self.show_folders;
-                    }
-                    ui.heading("Notes");
+                    ui.heading("Notebook");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
-                            .button("New note")
-                            .on_hover_text("New note (Ctrl/⌘ N)")
+                            .add(egui::Button::new("Folders").frame(false))
+                            .on_hover_text("Show or hide folders")
                             .clicked()
                         {
-                            self.create();
+                            self.show_folders = !self.show_folders;
                         }
                     });
                 });
+                ui.add_space(12.0);
+                if ui
+                    .add_sized([ui.available_width(), 32.0], egui::Button::new("New note"))
+                    .on_hover_text("New note (Ctrl/⌘ N)")
+                    .clicked()
+                {
+                    self.create();
+                }
                 ui.add_space(10.0);
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.search)
-                        .hint_text("Search notes")
-                        .desired_width(f32::INFINITY),
-                );
-                ui.add_space(14.0);
-                ui.label(
-                    RichText::new(format!("{} notes", self.notes.len()))
-                        .small()
-                        .color(MUTED),
-                );
-                ui.add_space(6.0);
+                let search_changed = ui
+                    .add_sized(
+                        [ui.available_width(), 32.0],
+                        egui::TextEdit::singleline(&mut self.search)
+                            .id(egui::Id::new("note-search"))
+                            .hint_text("Search notes")
+                            .desired_width(f32::INFINITY),
+                    )
+                    .changed();
+                if search_changed {
+                    self.refresh();
+                }
+                ui.add_space(16.0);
+                let visible_count = self
+                    .notes
+                    .iter()
+                    .filter(|n| self.folder_filter.as_ref().is_none_or(|f| f == &n.folder))
+                    .count();
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(self.folder_filter.as_deref().unwrap_or("All notes"))
+                            .size(12.0)
+                            .color(MUTED),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(visible_count.to_string())
+                                .size(12.0)
+                                .color(MUTED),
+                        );
+                    });
+                });
+                ui.add_space(4.0);
+                if visible_count == 0 {
+                    let message = if self.search.is_empty() {
+                        "No notes here yet."
+                    } else {
+                        "No matching notes."
+                    };
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(message).size(13.0).color(MUTED));
+                }
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     for note in &self.notes {
                         if self
@@ -199,7 +233,7 @@ impl eframe::App for App {
                                 self.selected = Some(note.clone());
                             }
                         }
-                        ui.add_space(3.0);
+                        ui.add_space(2.0);
                     }
                 });
             });
@@ -216,16 +250,33 @@ impl eframe::App for App {
             .show(ctx, |ui| {
                 if let Some(note) = &mut self.selected {
                     let mut changed = false;
-                    ui.add_space(8.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("On this device").small().color(MUTED));
+                        ui.label(RichText::new("Notes").size(13.0).color(MUTED));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.add(egui::Button::new("Delete").frame(false)).clicked() {
                                 self.confirm_delete = true;
                             }
+                            ui.menu_button("Insert", |ui| {
+                                for (label, kind) in [
+                                    ("Text", "paragraph"),
+                                    ("Heading", "heading"),
+                                    ("Bullet", "bullet"),
+                                    ("Checklist", "checklist"),
+                                ] {
+                                    if ui.button(label).clicked() {
+                                        note.blocks.push(Block {
+                                            kind: kind.into(),
+                                            text: String::new(),
+                                            checked: false,
+                                        });
+                                        changed = true;
+                                        ui.close_menu();
+                                    }
+                                }
+                            });
                         });
                     });
-                    ui.add_space(20.0);
+                    ui.add_space(28.0);
                     let title = ui.add(
                         egui::TextEdit::singleline(&mut note.title)
                             .hint_text("Untitled")
@@ -249,26 +300,12 @@ impl eframe::App for App {
                             )
                             .changed();
                     });
-                    ui.add_space(16.0);
-                    ui.menu_button("Insert", |ui| {
-                        for (label, kind) in [
-                            ("Text", "paragraph"),
-                            ("Heading", "heading"),
-                            ("Bullet", "bullet"),
-                            ("Checklist", "checklist"),
-                        ] {
-                            if ui.button(label).clicked() {
-                                note.blocks.push(Block {
-                                    kind: kind.into(),
-                                    text: String::new(),
-                                    checked: false,
-                                });
-                                changed = true;
-                                ui.close_menu();
-                            }
-                        }
-                    });
-                    ui.add_space(12.0);
+                    ui.add_space(24.0);
+                    if note.blocks.is_empty() {
+                        ui.label(
+                            RichText::new("Use Insert to add text to this note.").color(MUTED),
+                        );
+                    }
                     let mut remove = None;
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         for (index, block) in note.blocks.iter_mut().enumerate() {
