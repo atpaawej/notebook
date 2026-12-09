@@ -56,6 +56,9 @@ impl App {
         }
     }
     fn create(&mut self) {
+        if self.error.is_some() {
+            return;
+        }
         match self.db.create("", "") {
             Ok(note) => {
                 self.selected = Some(note);
