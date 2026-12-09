@@ -71,11 +71,18 @@ pub fn note_row(ui: &mut egui::Ui, title: &str, preview: &str, selected: bool) -
         .scope(|ui| {
             ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
             ui.visuals_mut().widgets.hovered.weak_bg_fill = HOVER;
-            let mut button = egui::Button::new(text).shortcut_text("").corner_radius(6);
+            // A trailing zero-width shortcut reserves the leading alignment used
+            // by egui for a button with secondary content.
+            let mut button = egui::Button::new(text)
+                .shortcut_text("\u{200b}")
+                .corner_radius(6);
             if selected {
                 button = button.fill(HOVER);
             }
-            ui.add_sized([ui.available_width(), height], button)
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.add_sized([ui.available_width(), height], button)
+            })
+            .inner
         })
         .inner;
     if response.has_focus() {
@@ -105,5 +112,28 @@ mod tests {
             });
         });
         assert_eq!(heights, [36.0, 52.0]);
+    }
+
+    #[test]
+    fn note_titles_start_near_the_leading_edge() {
+        let ctx = egui::Context::default();
+        install(&ctx);
+        let mut row_left = 0.0;
+        let output = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                row_left = note_row(ui, "Design review", "", false).rect.left();
+            });
+        });
+        let text_left = output
+            .shapes
+            .iter()
+            .find_map(|shape| match &shape.shape {
+                egui::Shape::Text(text) if text.galley.text().contains("Design review") => {
+                    Some(text.pos.x)
+                }
+                _ => None,
+            })
+            .expect("note title is drawn");
+        assert!((0.0..=16.0).contains(&(text_left - row_left)));
     }
 }
