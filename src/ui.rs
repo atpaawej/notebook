@@ -144,7 +144,7 @@ impl eframe::App for App {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     if ui
-                        .button("Folders")
+                        .add(egui::Button::new("Folders").frame(false))
                         .on_hover_text("Show or hide folders")
                         .clicked()
                     {
@@ -205,7 +205,14 @@ impl eframe::App for App {
             });
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(CANVAS).inner_margin(28))
+            .frame(
+                egui::Frame::new()
+                    .fill(CANVAS)
+                    .inner_margin(28)
+                    .outer_margin(8)
+                    .corner_radius(10)
+                    .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_gray(36))),
+            )
             .show(ctx, |ui| {
                 if let Some(note) = &mut self.selected {
                     let mut changed = false;
@@ -213,7 +220,7 @@ impl eframe::App for App {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("On this device").small().color(MUTED));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button("Delete").clicked() {
+                            if ui.add(egui::Button::new("Delete").frame(false)).clicked() {
                                 self.confirm_delete = true;
                             }
                         });
@@ -243,8 +250,7 @@ impl eframe::App for App {
                             .changed();
                     });
                     ui.add_space(16.0);
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new("Add").small().color(MUTED));
+                    ui.menu_button("Insert", |ui| {
                         for (label, kind) in [
                             ("Text", "paragraph"),
                             ("Heading", "heading"),
@@ -258,6 +264,7 @@ impl eframe::App for App {
                                     checked: false,
                                 });
                                 changed = true;
+                                ui.close_menu();
                             }
                         }
                     });
@@ -276,20 +283,31 @@ impl eframe::App for App {
                                     _ => {}
                                 }
                                 let font = if block.kind == "heading" { 22.0 } else { 16.0 };
-                                let width = (ui.available_width() - 32.0).max(100.0);
-                                changed |= ui
-                                    .add(
-                                        egui::TextEdit::multiline(&mut block.text)
-                                            .font(FontId::proportional(font))
-                                            .frame(false)
-                                            .desired_width(width)
-                                            .desired_rows(1)
-                                            .hint_text("Write something…"),
-                                    )
-                                    .changed();
-                                if ui.small_button("×").on_hover_text("Remove block").clicked() {
-                                    remove = Some(index);
-                                }
+                                let width = ui.available_width().min(740.0);
+                                let response = ui.add(
+                                    egui::TextEdit::multiline(&mut block.text)
+                                        .font(FontId::proportional(font))
+                                        .frame(false)
+                                        .desired_width(width)
+                                        .desired_rows(1)
+                                        .hint_text("Write something…"),
+                                );
+                                changed |= response.changed();
+                                response.context_menu(|ui| {
+                                    if ui
+                                        .add_enabled(
+                                            block.text.is_empty(),
+                                            egui::Button::new("Remove empty block"),
+                                        )
+                                        .on_disabled_hover_text(
+                                            "Clear the text before removing this block",
+                                        )
+                                        .clicked()
+                                    {
+                                        remove = Some(index);
+                                        ui.close_menu();
+                                    }
+                                });
                             });
                             ui.add_space(8.0);
                         }

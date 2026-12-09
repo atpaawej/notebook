@@ -1,12 +1,12 @@
 //! Native visual primitives for Notebook's dark desktop interface.
 use eframe::egui::{self, Color32, Stroke};
 
-pub const CANVAS: Color32 = Color32::from_gray(18);
-pub const SIDEBAR: Color32 = Color32::from_gray(14);
-pub const MUTED: Color32 = Color32::from_gray(170);
-pub const RAISED: Color32 = Color32::from_gray(32);
-pub const HOVER: Color32 = Color32::from_gray(44);
-pub const INK: Color32 = Color32::from_gray(245);
+pub const CANVAS: Color32 = Color32::from_rgb(20, 20, 22);
+pub const SIDEBAR: Color32 = Color32::from_rgb(11, 11, 13);
+pub const MUTED: Color32 = Color32::from_gray(165);
+pub const RAISED: Color32 = Color32::from_gray(34);
+pub const HOVER: Color32 = Color32::from_gray(40);
+pub const INK: Color32 = Color32::from_rgb(237, 237, 239);
 
 pub fn install(ctx: &egui::Context) {
     let mut visuals = egui::Visuals::dark();
