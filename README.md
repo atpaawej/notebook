@@ -14,6 +14,7 @@ cargo run --release
 ```
 
 The window is dark-only. Use **New note** or Ctrl/Command+N to create a note.
+Use Ctrl/Command+F to focus note search.
 The folder panel can be toggled with the Folders button. Enter a folder name in a
 note to make it available in the folder panel. Add text, heading, bullet and
 checklist blocks with the Insert menu; clear a block and right-click it to remove it.
