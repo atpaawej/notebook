@@ -14,17 +14,41 @@ struct Args {
 #[derive(Subcommand)]
 enum Command {
     /// Search notes; returns JSON.
-    List { #[arg(default_value = "")] query: String },
+    List {
+        #[arg(default_value = "")]
+        query: String,
+    },
     /// Read a note by its full ID.
     Read { id: String },
     /// Create a note.
-    Create { #[arg(long, default_value = "")] title: String, #[arg(long, default_value = "")] body: String },
+    Create {
+        #[arg(long, default_value = "")]
+        title: String,
+        #[arg(long, default_value = "")]
+        body: String,
+    },
     /// Replace the body with plain text, only if its revision matches.
-    Write { id: String, #[arg(long)] revision: i64, #[arg(long)] body: String },
+    Write {
+        id: String,
+        #[arg(long)]
+        revision: i64,
+        #[arg(long)]
+        body: String,
+    },
     /// Append a paragraph, only if its revision matches.
-    Append { id: String, #[arg(long)] revision: i64, #[arg(long)] text: String },
+    Append {
+        id: String,
+        #[arg(long)]
+        revision: i64,
+        #[arg(long)]
+        text: String,
+    },
     /// Permanently delete a note, only if its revision matches.
-    Delete { id: String, #[arg(long)] revision: i64 },
+    Delete {
+        id: String,
+        #[arg(long)]
+        revision: i64,
+    },
     /// Export all notes as a structured JSON backup.
     Export,
 }
@@ -48,14 +72,26 @@ fn main() -> Result<()> {
         Some(Command::Create { title, body }) => print_json(&db.create(&title, &body)?),
         Some(Command::Write { id, revision, body }) => {
             let mut note = required(&db, &id)?;
-            if note.revision != revision { bail!("Revision mismatch; read the latest note and retry."); }
-            note.blocks = vec![Block { kind: "paragraph".into(), text: body, checked: false }];
+            if note.revision != revision {
+                bail!("Revision mismatch; read the latest note and retry.");
+            }
+            note.blocks = vec![Block {
+                kind: "paragraph".into(),
+                text: body,
+                checked: false,
+            }];
             print_json(&db.save(&note)?)
         }
         Some(Command::Append { id, revision, text }) => {
             let mut note = required(&db, &id)?;
-            if note.revision != revision { bail!("Revision mismatch; read the latest note and retry."); }
-            note.blocks.push(Block { kind: "paragraph".into(), text, checked: false });
+            if note.revision != revision {
+                bail!("Revision mismatch; read the latest note and retry.");
+            }
+            note.blocks.push(Block {
+                kind: "paragraph".into(),
+                text,
+                checked: false,
+            });
             print_json(&db.save(&note)?)
         }
         Some(Command::Delete { id, revision }) => db.delete(&id, revision),
